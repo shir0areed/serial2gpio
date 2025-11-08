@@ -4,11 +4,27 @@ typedef CommandParser<> MyCommandParser;
 
 MyCommandParser parser;
 
+void cmd_do(MyCommandParser::Argument *args, char *response) {
+  auto pin = args[0].asInt64;
+  auto value = args[1].asInt64;
+
+  if (pin >= NUM_DIGITAL_PINS)
+  {
+    strlcpy(response, "invalid pin", MyCommandParser::MAX_RESPONSE_SIZE);
+    return;
+  }
+
+  pinMode(pin, OUTPUT);
+  digitalWrite(pin, value ? HIGH : LOW);
+
+  strlcpy(response, "success", MyCommandParser::MAX_RESPONSE_SIZE);
+}
 
 void setup() {
   Serial.begin(9600);
   while (!Serial);
 
+  parser.registerCommand("DO", "ii", &cmd_do);
 }
 
 void loop() {
