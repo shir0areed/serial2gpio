@@ -1,6 +1,6 @@
 #include <CommandParser.h>
 
-typedef CommandParser<> MyCommandParser;
+typedef CommandParser<16, 6> MyCommandParser;
 
 MyCommandParser parser;
 
