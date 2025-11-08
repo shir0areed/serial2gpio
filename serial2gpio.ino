@@ -1,4 +1,5 @@
 #include <CommandParser.h>
+#include <TM1637Display.h>
 
 typedef CommandParser<16, 6> MyCommandParser;
 
@@ -20,11 +21,45 @@ void cmd_do(MyCommandParser::Argument *args, char *response) {
   strlcpy(response, "success", MyCommandParser::MAX_RESPONSE_SIZE);
 }
 
+void cmd_tm1637_time(MyCommandParser::Argument *args, char *response) {
+  auto clk = args[0].asInt64;
+  auto dio = args[1].asInt64;
+  auto hh = args[2].asInt64;
+  auto mm = args[3].asInt64;
+  auto colon = args[4].asInt64;
+  auto brightness = args[5].asInt64;
+
+  if (clk >= NUM_DIGITAL_PINS || dio >= NUM_DIGITAL_PINS)
+  {
+    strlcpy(response, "invalid pin", MyCommandParser::MAX_RESPONSE_SIZE);
+    return;
+  }
+
+  if (hh <= -1 || hh >= 100 || mm <= -1 || mm >= 100)
+  {
+    strlcpy(response, "invalid number", MyCommandParser::MAX_RESPONSE_SIZE);
+    return;
+  }
+
+  if (brightness <= -1 || brightness >= 8)
+  {
+    strlcpy(response, "invalid brightness", MyCommandParser::MAX_RESPONSE_SIZE);
+    return;
+  }
+
+  TM1637Display display(clk, dio);
+  display.setBrightness(brightness);
+  display.showNumberDecEx(hh * 100 + mm, colon ? 0x40 : 0);
+
+  strlcpy(response, "success", MyCommandParser::MAX_RESPONSE_SIZE);
+}
+
 void setup() {
   Serial.begin(9600);
   while (!Serial);
 
   parser.registerCommand("DO", "ii", &cmd_do);
+  parser.registerCommand("TIME", "iiiiii", &cmd_tm1637_time);
 }
 
 void loop() {
