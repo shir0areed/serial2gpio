@@ -49,7 +49,7 @@ void cmd_tm1637_time(MyCommandParser::Argument *args, char *response) {
 
   TM1637Display display(clk, dio);
   display.setBrightness(brightness);
-  display.showNumberDecEx(hh * 100 + mm, colon ? 0x40 : 0);
+  display.showNumberDecEx(hh * 100 + mm, ((colon + 1) % 2) ? 0x40 : 0, true);
 
   strlcpy(response, "success", MyCommandParser::MAX_RESPONSE_SIZE);
 }
