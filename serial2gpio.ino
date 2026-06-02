@@ -21,12 +21,30 @@ void cmd_do(MyCommandParser::Argument *args, char *response) {
   strlcpy(response, "success", MyCommandParser::MAX_RESPONSE_SIZE);
 }
 
+uint8_t encodeDigit(uint8_t digit)
+{ // TM1637Display::encodeDigit is not static on ver. 1.2.0
+  return static_cast<TM1637Display*>(nullptr)->encodeDigit(digit);
+}
+
+void fillClockSegments(uint8_t* data, int hours, int minutes, bool colon) {
+  // 1. Process hours digits (upper 2 digits)
+  data[0] = (hours < 10) ? 0x00 : encodeDigit(hours / 10);
+  data[1] = encodeDigit(hours % 10);
+
+  // 2. Process minutes digits (lower 2 digits)
+  data[2] = encodeDigit(minutes / 10);
+  data[3] = encodeDigit(minutes % 10);
+
+  // 3. Process the colon
+  data[1] |= colon ? 0x80 : 0;
+}
+
 void cmd_tm1637_time(MyCommandParser::Argument *args, char *response) {
   auto clk = args[0].asInt64;
   auto dio = args[1].asInt64;
   auto hh = args[2].asInt64;
   auto mm = args[3].asInt64;
-  auto colon = args[4].asInt64;
+  auto ss = args[4].asInt64;
   auto brightness = args[5].asInt64;
 
   if (clk >= NUM_DIGITAL_PINS || dio >= NUM_DIGITAL_PINS)
@@ -49,7 +67,10 @@ void cmd_tm1637_time(MyCommandParser::Argument *args, char *response) {
 
   TM1637Display display(clk, dio);
   display.setBrightness(brightness);
-  display.showNumberDecEx(hh * 100 + mm, ((colon + 1) % 2) ? 0x40 : 0, true);
+  auto colon = (ss + 1) % 2;
+  uint8_t segments[4];
+  fillClockSegments(segments, hh, mm, colon);
+  display.setSegments(segments);
 
   strlcpy(response, "success", MyCommandParser::MAX_RESPONSE_SIZE);
 }
